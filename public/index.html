@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Homage Care Matching</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <style>
+    :root {
+      --bg: #f8f7f5; --surface: #fff; --surface-2: #f1efe9;
+      --border: #e4e0d8; --fg: #1a1916; --fg-muted: #6b6760;
+      --accent: #1e6b4e; --accent-hover: #165a40; --accent-fg: #fff;
+      --success: #166534; --success-bg: #dcfce7;
+      --warning: #92400e; --warning-bg: #fef3c7;
+      --danger: #991b1b; --danger-bg: #fee2e2;
+      --radius: 10px; --shadow: 0 1px 3px rgba(0,0,0,.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111210; --surface: #1c1d1b; --surface-2: #252623;
+        --border: #2e2f2c; --fg: #edece8; --fg-muted: #8a8880;
+        --accent: #34a872; --accent-hover: #2d9462;
+        --success: #22c55e; --success-bg: #052e16;
+        --warning: #d97706; --warning-bg: #2a1f06;
+        --danger: #f87171; --danger-bg: #2a0808;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; }
+
+    header {
+      background: var(--accent); color: #fff;
+      padding: 14px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    header h1 { font-family: 'Space Grotesk', sans-serif; font-size: 1.1rem; font-weight: 600; }
+    header .sub { font-size: .78rem; opacity: .75; margin-top: 1px; }
+    .logo { width: 36px; height: 36px; background: rgba(255,255,255,.18); border-radius: 8px; display: grid; place-items: center; font-size: 1.2rem; }
+
+    .url-bar {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+      border-radius: 7px; padding: 5px 10px; width: 100%; margin-top: 8px;
+    }
+    .url-bar label { font-size: .72rem; font-weight: 600; letter-spacing: .05em; opacity: .8; white-space: nowrap; }
+    .url-bar input { flex: 1; background: none; border: none; outline: none; color: #fff; font-size: .78rem; font-family: monospace; min-width: 0; }
+    .url-bar button { background: rgba(255,255,255,.18); border: none; color: #fff; font-size: .72rem; font-weight: 600; padding: 3px 10px; border-radius: 5px; cursor: pointer; }
+    .url-bar button:hover { background: rgba(255,255,255,.28); }
+    .url-status { font-size: .68rem; padding: 2px 7px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+    .url-status.ok { background: rgba(255,255,255,.18); }
+    .url-status.err { background: rgba(255,80,80,.35); }
+
+    .layout { display: grid; grid-template-columns: 280px 1fr; gap: 20px; padding: 20px 24px; align-items: start; }
+    @media (max-width: 680px) { .layout { grid-template-columns: 1fr; } }
+
+    .sidebar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 120px); position: sticky; top: 20px; }
+    .visit-list { overflow-y: auto; flex: 1; }
+    .sidebar-title { font-family: 'Space Grotesk', sans-serif; font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-muted); padding: 14px 16px 10px; border-bottom: 1px solid var(--border); }
+    .visit-list { list-style: none; padding: 0; }
+    .visit-item { padding: 12px 16px; cursor: pointer; border-bottom: 1px solid var(--border); transition: background .12s; display: flex; flex-direction: column; gap: 3px; }
+    .visit-item:last-child { border-bottom: none; }
+    .visit-item:hover { background: var(--surface-2); }
+    .visit-item.active { background: var(--surface-2); border-left: 3px solid var(--accent); }
+    .visit-id { font-family: 'Space Grotesk', sans-serif; font-size: .82rem; font-weight: 600; color: var(--accent); }
+    .visit-cr { font-size: .82rem; font-weight: 500; }
+    .visit-meta { font-size: .73rem; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+    .visit-status { display: inline-block; font-size: .68rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 20px; margin-top: 2px; width: fit-content; }
+    .status-unassigned { background: var(--warning-bg); color: var(--warning); }
+    .status-assigned { background: var(--success-bg); color: var(--success); }
+
+    .main { display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+    .card-title { font-family: 'Space Grotesk', sans-serif; font-size: .95rem; font-weight: 600; margin-bottom: 14px; }
+
+    .detail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+    .detail-item { display: flex; flex-direction: column; gap: 2px; }
+    .detail-label { font-size: .7rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--fg-muted); }
+    .detail-value { font-size: .88rem; font-weight: 500; }
+    .chip { display: inline-block; font-size: .73rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 20px; padding: 2px 9px; margin: 2px 3px 0 0; }
+
+    .cp-list { display: flex; flex-direction: column; gap: 10px; }
+    .cp-card { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; transition: border-color .12s; }
+    .cp-card:hover { border-color: var(--accent); }
+    .cp-rank { font-family: 'Space Grotesk', sans-serif; font-size: 1rem; font-weight: 700; color: var(--fg-muted); min-width: 24px; text-align: center; }
+    .cp-info { flex: 1; min-width: 0; }
+    .cp-name { font-size: .9rem; font-weight: 600; }
+    .cp-role { font-size: .77rem; color: var(--fg-muted); margin-top: 2px; }
+    .cp-chips { margin-top: 5px; }
+    .cp-dist { font-size: .73rem; color: var(--fg-muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .cp-score-block { text-align: right; flex-shrink: 0; }
+    .cp-score { font-family: 'Space Grotesk', sans-serif; font-size: 1.3rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .cp-score-label { font-size: .68rem; color: var(--fg-muted); margin-top: 1px; }
+
+    .btn { font-family: 'Inter', sans-serif; font-size: .85rem; font-weight: 600; padding: 9px 18px; border-radius: 8px; border: none; cursor: pointer; transition: background .12s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-sm { font-size: .78rem; padding: 6px 13px; margin-top: 8px; }
+
+    .alert { border-radius: 8px; padding: 12px 14px; font-size: .84rem; line-height: 1.5; margin-bottom: 12px; }
+    .alert-success { background: var(--success-bg); color: var(--success); }
+    .alert-warning { background: var(--warning-bg); color: var(--warning); }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); }
+
+    .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin .6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty { text-align: center; color: var(--fg-muted); padding: 32px 16px; font-size: .85rem; line-height: 1.6; }
+    .empty .icon { font-size: 2rem; margin-bottom: 8px; }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🏥</div>
+  <div>
+    <h1>Homage Care Matching</h1>
+    <div class="sub">Smart CP matching &amp; assignment</div>
+  </div>
+  <div class="url-bar">
+    <label>API</label>
+    <input id="urlInput" type="url" spellcheck="false">
+    <span class="url-status ok" id="urlStatus">●</span>
+    <button onclick="applyUrl()">Connect</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-title">Visits</div>
+    <ul class="visit-list" id="visitList">
+      <li class="visit-item"><div class="empty" style="padding:20px 0"><div class="spinner" style="margin:0 auto 8px"></div>Loading…</div></li>
+    </ul>
+  </aside>
+
+  <div class="main" id="mainPanel">
+    <div class="card">
+      <div class="empty">
+        <div class="icon">📋</div>
+        Select a visit to find matching care professionals.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_BASE = window.location.origin;
+  let BASE = (() => { try { return localStorage.getItem('homage_base') || DEFAULT_BASE; } catch { return DEFAULT_BASE; } })();
+  let visits = [];
+  let activeVisitId = null;
+
+  function applyUrl() {
+    const val = document.getElementById('urlInput').value.trim().replace(/\/$/, '');
+    if (!val) return;
+    BASE = val;
+    try { localStorage.setItem('homage_base', val); } catch {}
+    init();
+  }
+
+  function setUrlStatus(ok) {
+    const el = document.getElementById('urlStatus');
+    el.textContent = ok ? '● Connected' : '● Error';
+    el.className = 'url-status ' + (ok ? 'ok' : 'err');
+  }
+
+  async function init() {
+    document.getElementById('urlInput').value = BASE;
+    try {
+      const res = await fetch(`${BASE}/visits`);
+      if (!res.ok) throw new Error('Server returned ' + res.status);
+      visits = await res.json();
+      setUrlStatus(true);
+      renderSidebar();
+    } catch (e) {
+      setUrlStatus(false);
+      document.getElementById('visitList').innerHTML =
+        `<li><div class="alert alert-danger" style="margin:12px"><strong>Cannot connect.</strong> Is the server running at ${BASE}?<br><small>${e.message}</small></div></li>`;
+    }
+  }
+
+  function renderSidebar() {
+    const list = document.getElementById('visitList');
+    list.innerHTML = visits.map(v => {
+      const dt = new Date(v.datetime);
+      const dateStr = dt.toLocaleDateString('en-SG', { timeZone: 'Asia/Singapore', day: 'numeric', month: 'short', year: 'numeric' });
+      const timeStr = dt.toLocaleTimeString('en-SG', { timeZone: 'Asia/Singapore', hour: '2-digit', minute: '2-digit' });
+      return `<li class="visit-item${v.visitId === activeVisitId ? ' active' : ''}" onclick="selectVisit('${v.visitId}')">
+        <span class="visit-id">Visit ${v.visitId}</span>
+        <span class="visit-cr">${v.careRecipientName ?? '—'}</span>
+        <span class="visit-meta">${dateStr} · ${timeStr}</span>
+        <span class="visit-status status-${v.status}">${v.status}</span>
+      </li>`;
+    }).join('');
+  }
+
+  async function selectVisit(visitId) {
+    activeVisitId = visitId;
+    renderSidebar();
+    const visit = visits.find(v => v.visitId === visitId);
+    const panel = document.getElementById('mainPanel');
+
+    if (visit?.status === 'assigned') {
+      panel.innerHTML = visitDetailCard(visit);
+      return;
+    }
+
+    panel.innerHTML = visitDetailCard(visit) + `
+      <div class="card" id="matchCard">
+        <div class="card-title">Eligible Care Professionals</div>
+        <div class="empty"><div class="spinner" style="margin:0 auto 8px"></div>Finding matches…</div>
+      </div>`;
+    try {
+      const res = await fetch(`${BASE}/visits/${visitId}/match`, { method: 'POST' });
+      const data = await res.json();
+      renderMatchCard(data, visit);
+    } catch (e) {
+      document.getElementById('matchCard').innerHTML =
+        `<div class="card-title">Eligible Care Professionals</div><div class="alert alert-danger">${e.message}</div>`;
+    }
+  }
+
+  function visitDetailCard(v) {
+    if (!v) return '';
+    const dt = new Date(v.datetime);
+    const dateStr = dt.toLocaleDateString('en-SG', { timeZone: 'Asia/Singapore', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const timeStr = dt.toLocaleTimeString('en-SG', { timeZone: 'Asia/Singapore', hour: '2-digit', minute: '2-digit' });
+    return `<div class="card">
+      <div class="card-title">Visit ${v.visitId}</div>
+      <div class="detail-grid">
+        <div class="detail-item"><span class="detail-label">Care Recipient</span><span class="detail-value">${v.careRecipientName ?? '—'}</span></div>
+        <div class="detail-item"><span class="detail-label">Date &amp; Time (SGT)</span><span class="detail-value">${dateStr}</span><span class="detail-value" style="color:var(--fg-muted);font-size:.82rem">${timeStr} · ${v.durationMinutes ?? '?'} min</span></div>
+        <div class="detail-item"><span class="detail-label">Status</span><span class="visit-status status-${v.status}">${v.status}</span></div>
+        ${v.assignedCpName ? `<div class="detail-item"><span class="detail-label">Assigned CP</span><span class="detail-value">${v.assignedCpName}</span></div>` : ''}
+        <div class="detail-item"><span class="detail-label">Services Required</span><div>${(v.services ?? []).map(s => `<span class="chip">${s}</span>`).join('') || '—'}</div></div>
+      </div>
+    </div>`;
+  }
+
+  function renderMatchCard(data, visit) {
+    const card = document.getElementById('matchCard');
+    const isAssigned = visit?.status === 'assigned';
+    if (!data.matches || data.matches.length === 0) {
+      const day = new Date(visit.datetime).toLocaleDateString('en-SG', { timeZone: 'Asia/Singapore', weekday: 'long' });
+      const svcs = (visit.services ?? []).join(', ') || 'required services';
+      card.innerHTML = `<div class="card-title">Eligible Care Professionals</div>
+        <div class="empty"><div class="icon">🔍</div>No eligible care professionals found.<br>
+        <small>No CP is available on <strong>${day}</strong> who offers <strong>${svcs}</strong> without a scheduling conflict.</small></div>`;
+      return;
+    }
+    card.innerHTML = `<div class="card-title">Eligible Care Professionals <span style="color:var(--fg-muted);font-weight:400;font-size:.82rem">(${data.matches.length} found)</span></div>
+      <div id="assignFeedback"></div>
+      <div class="cp-list">${data.matches.map((cp, i) => `
+        <div class="cp-card">
+          <div class="cp-rank">#${i + 1}</div>
+          <div class="cp-info">
+            <div class="cp-name">${cp.name}</div>
+            <div class="cp-role">${cp.role}</div>
+            <div class="cp-chips">${cp.services.map(s => `<span class="chip">${s}</span>`).join('')}</div>
+            <div class="cp-dist">📍 ${cp.distanceKm} km · ${cp.previousVisitsToThisCR} prior visit${cp.previousVisitsToThisCR !== 1 ? 's' : ''} to this CR</div>
+          </div>
+          <div class="cp-score-block">
+            <div class="cp-score">${cp.score}</div>
+            <div class="cp-score-label">score</div>
+            <button class="btn btn-primary btn-sm" onclick="assignCP('${visit.visitId}','${cp.id}','${cp.name}',this)">Assign</button>
+          </div>
+        </div>`).join('')}
+      </div>`;
+  }
+
+  async function assignCP(visitId, cpId, cpName, btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Assigning…';
+    const feedback = document.getElementById('assignFeedback');
+    try {
+      const res = await fetch(`${BASE}/visits/${visitId}/assign`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cpId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        feedback.innerHTML = `<div class="alert alert-danger"><strong>Error:</strong> ${data.error}</div>`;
+        btn.disabled = false; btn.textContent = 'Assign'; return;
+      }
+      const notifMsg = data.notification.status === 'sent'
+        ? '✉️ CP notified.' : `⚠️ ${data.notification.warning ?? 'Notification failed.'}`;
+      feedback.innerHTML = `<div class="alert alert-success"><strong>Assigned!</strong> ${cpName} → Visit ${visitId}.<br><small>${notifMsg}</small></div>`;
+      const v = visits.find(v => v.visitId === visitId);
+      if (v) { v.status = 'assigned'; v.assignedCpName = cpName; }
+      renderSidebar();
+      document.querySelectorAll('.cp-card .btn-primary').forEach(b => { b.disabled = true; b.textContent = 'Assigned'; });
+    } catch (e) {
+      feedback.innerHTML = `<div class="alert alert-danger">${e.message}</div>`;
+      btn.disabled = false; btn.textContent = 'Assign';
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>

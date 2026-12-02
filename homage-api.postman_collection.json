@@ -1,0 +1,142 @@
+{
+  "info": {
+    "name": "Homage Matching API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/",
+        "description": "Confirm the server is running."
+      }
+    },
+    {
+      "name": "Match — Siti Aminah (visit 003, Personal Care)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/visits/003/match",
+        "description": "Find eligible CPs for visit 003 (Siti Aminah, Personal Care & Hygiene, Wednesday)."
+      }
+    },
+    {
+      "name": "Match — Rajendran (visit 005, Medical Escort)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/visits/005/match",
+        "description": "Find eligible CPs for visit 005 (Rajendran, Medical Escort, Monday 2027-12-01)."
+      }
+    },
+    {
+      "name": "Match — Lim Bee Hoon (visit 007, Housekeeping)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/visits/007/match",
+        "description": "Find eligible CPs for visit 007 (Lim Bee Hoon, Housekeeping + Check in, Saturday)."
+      }
+    },
+    {
+      "name": "Match — Osman bin Jamal (visit 009, Wound + Personal Care)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/visits/009/match",
+        "description": "Find eligible CPs for visit 009 (Osman, Wound Dressing + Personal Care, Monday)."
+      }
+    },
+    {
+      "name": "Match — already assigned visit (visit 001)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/visits/001/match",
+        "description": "Match on a visit that is already assigned — still returns eligible CPs."
+      }
+    },
+    {
+      "name": "Match — visit not found",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/visits/999/match",
+        "description": "Should return 404."
+      }
+    },
+    {
+      "name": "Assign — assign CP to visit 003",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/visits/003/assign",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cpId\": \"REPLACE_WITH_CP_ID_FROM_MATCH\"\n}"
+        },
+        "description": "Assign a CP to visit 003. Copy a cp.id value from the match response and paste it here."
+      }
+    },
+    {
+      "name": "Assign — already assigned visit (conflict)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/visits/003/assign",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cpId\": \"REPLACE_WITH_CP_ID_FROM_MATCH\"\n}"
+        },
+        "description": "Run assign on visit 003 a second time — should return 409 already assigned."
+      }
+    },
+    {
+      "name": "Assign — missing cpId",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/visits/004/assign",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "description": "Should return 400 — cpId is required."
+      }
+    },
+    {
+      "name": "Assign — visit not found",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/visits/999/assign",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cpId\": \"000000000000000000000000\"\n}"
+        },
+        "description": "Should return 404 — visit not found."
+      }
+    }
+  ]
+}
