@@ -162,4 +162,30 @@ Retrying synchronously in the request handler means slow responses when the noti
 
 All data is in a single MongoDB database with no tenant boundary. Adding a second organisation immediately leaks data between tenants.
 
-**Fix**: Add a `tenantId` field to every document and enforce it at the middleware layer — extract `tenantId` from a JWT or API key, then inject it into every query automatically via a Mongoose plugin or service layer wrapper. For stronger isolation, separate MongoDB databases per tenant can be used at the cost of connection pool overhead.
+**Fix**: See the dedicated section below.
+
+---
+
+## Tenant ID Isolation
+
+Homage serves multiple enterprise partners (hospitals, community partners, government bodies). Each organisation must see only its own CPs, CRs, and visits. The approach below extends this project to support that without a full rewrite.
+
+### 1. Add `tenantId` to every schema
+
+A `tenantId` field would be added to `CareProfessional`, `CareRecipient`, and `Visit`. All existing indexes would become compound indexes with `tenantId` as the leading key, so MongoDB always uses the tenant as the first filter — preventing any cross-tenant index scan.
+
+### 2. Extract tenant identity in middleware
+
+An Express middleware would read the caller's API key or JWT from the request headers and resolve it to a `tenantId`. The tenant must never come from the request body, where a client could spoof it. Any request with an unrecognised key is rejected with a 401 before it reaches a route handler.
+
+### 3. Automatically scope all queries
+
+Rather than updating every route by hand, a Mongoose plugin would intercept `find`, `findOne`, `countDocuments`, and `aggregate` calls and silently inject the `tenantId` filter. `AsyncLocalStorage` (a Node.js built-in) carries the `tenantId` through the async call stack from the middleware to the query, with no need to thread it as a parameter through every function. A pre-save hook does the same for writes, so documents can never be created without a tenant even if a route handler forgets.
+
+### 4. Stronger isolation: one database per tenant
+
+For regulated partners with strict data residency requirements, each tenant could be given its own MongoDB database, selected by `tenantId` from a connection pool at request time. The trade-off is higher connection pool overhead at scale; the shared-database approach with `tenantId` scoping handles most cases at lower cost.
+
+### What this does not change
+
+The matching and assignment logic in `routes/match.ts` and `routes/assign.ts` would require no changes — tenant scoping is handled entirely at the data and middleware layer.
